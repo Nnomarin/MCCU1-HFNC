@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1B365D">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>MCCU1 HFNC Transfer & Oxygen Calculator</title>
+
+    <!-- Google Fonts: Prompt & Noto Sans Thai สำหรับความคมชัดสูงสุดบนหน้าจอมือถือ -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Prompt:wght@500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Noto Sans Thai', 'Sarabun', 'system-ui', 'sans-serif'],
+                        display: ['Prompt', 'Noto Sans Thai', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            DEFAULT: '#1B365D',
+                            light: '#27497A',
+                            dark: '#10233E',
+                        },
+                        inputBg: '#FEF3C7',
+                        inputBorder: '#F59E0B',
+                        resultGreen: '#065F46',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* ป้องกันการซูมหน้าจอเมื่อแตะปุ่มรวดเร็วบน iOS/Android */
+        button, input {
+            touch-action: manipulation;
+        }
+        /* ซ่อนลูกศรในช่อง input number */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+        /* Smooth slide-up modal animation */
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0.5; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Main Mobile-First Container -->
+    <div class="w-full max-w-md mx-auto bg-slate-50 min-h-screen sm:min-h-0 sm:my-6 sm:rounded-3xl sm:shadow-2xl overflow-hidden flex flex-col border border-slate-200/90">
+
+        <!-- Sticky Top Header -->
+        <header class="sticky top-0 z-30 bg-navy text-white px-4 py-3.5 shadow-md flex items-center justify-between gap-2">
+            <div class="min-w-0">
+                <h1 class="font-display text-lg sm:text-xl font-bold tracking-tight truncate">
+                    MCCU1 HFNC Transfer
+                </h1>
+                <p class="text-[11px] text-blue-200 truncate flex items-center gap-1.5 mt-0.5">
+                    <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                    <span>ระบบประเมิน ROX Index & คำนวณเวลาออกซิเจน</span>
+                </p>
+            </div>
+
+            <!-- Action Buttons: Reset & Settings -->
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button id="resetBtn" type="button" aria-label="ล้างข้อมูลเริ่มเคสใหม่"
+                    class="px-2.5 py-2 rounded-xl bg-navy-light hover:bg-blue-800 active:scale-95 transition border border-blue-400/30 flex items-center gap-1 text-xs font-semibold text-blue-100">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    <span>Reset</span>
+                </button>
+
+                <button id="openSettingsBtn" type="button" aria-label="ตั้งค่าระบบ"
+                    class="p-2 rounded-xl bg-navy-light hover:bg-blue-800 active:scale-95 transition border border-blue-400/30 flex items-center justify-center relative">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Sub-header Tank & Reserve Quick Indicator -->
+        <div class="bg-blue-950/95 text-blue-100 px-4 py-1.5 text-[11px] flex items-center justify-between border-b border-blue-900">
+            <span id="topConfigSummary">ถังขนาด 1.5 m³ (Factor 0.682)</span>
+            <span id="topReserveSummary" class="font-semibold text-amber-300">Reserve: 200 PSI</span>
+        </div>
+
+        <!-- Scrollable Workflow Body -->
+        <main class="p-4 flex-1 flex flex-col gap-4 pb-8">
+
+            <!-- =========================================================
+                 STEP 1: คำนวณ ROX Index (ประเมินความพร้อมก่อนย้าย)
+            ========================================================== -->
+            <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-full bg-navy text-white font-display text-xs font-bold flex items-center justify-center">1</span>
+                        <h2 class="font-display text-base font-bold text-navy">คำนวณ ROX Index</h2>
+                    </div>
+                    <span class="text-[11px] text-slate-400 font-medium">ประเมินความพร้อม</span>
+                </div>
+
+                <div class="space-y-3">
+                    <!-- Input: SpO2 (%) -->
+                    <div class="bg-slate-50/80 p-3 rounded-xl border border-slate-200/80">
+                        <div class="flex items-center justify-between gap-2">
+                            <label for="spo2Input" class="font-display text-sm font-bold text-slate-800">
+                                SpO₂ (%)
+                            </label>
+                            <input type="number" id="spo2Input" inputmode="decimal" value="95" min="50" max="100"
+                                class="w-28 h-11 text-right px-3 rounded-xl bg-inputBg border-2 border-amber-300 focus:border-navy focus:outline-none font-display text-xl font-bold text-navy shadow-inner">
+                        </div>
+                        <div class="grid grid-cols-4 gap-1.5 mt-2">
+                            <button type="button" onclick="setInputVal('spo2Input', 90)" class="py-1 rounded-lg bg-white hover:bg-slate-100 active:scale-95 text-slate-700 text-xs font-semibold border border-slate-300">90%</button>
+                            <button type="button" onclick="setInputVal('spo2Input', 92)" class="py-1 rounded-lg bg-white hover:bg-slate-100 active:scale-95 text-slate-700 text-xs font-semibold border border-slate-300">92%</button>
+                            <button type="button" onclick="setInputVal('spo2Input', 95)" class="py-1 rounded-lg bg-white hover:bg-slate-100 active:scale-95 text-slate-700 text-xs font-semibold border border-slate-300">95%</button>
+                            <button type="button" onclick="setInputVal('spo2Input', 98)" class="py-1 rounded-lg bg-white hover:bg-slate-100 active:scale-95 text-slate-700 text-xs font-semibold border border-slate-300">98%</button>
+                        </div>
+                    </div>
+
+                    <!-- Input: FiO2 (%) -->
+                    <div class="bg-slate-50/80 p-3 rounded-xl border border-slate-200/80">
+                        <div class="flex items-center justify-between gap-2">
+                            <div>
+                                <label for="step1Fio2Input" class="font-display text-sm font-bold text-slate-800 block">
+                                    FiO₂ (%)
+                                </label>
+                                <span class="text-[10px] text-slate-500">ส่งต่อไปคำนวณถัง O₂ อัตโนมัติ</span>
+                            </div>
+                            <input type="number" id="step1Fio2Input" inputmode="numeric" value="60" min="21" max="100"
+                                class="w-28 h-11 text-right px-3 rounded-xl bg-inputBg border-2 border-amber-300 focus:border-navy focus:outline-none font-display text-xl font-bold text-navy shadow-inner">
+                        </div>
+                        <div class="grid grid-cols-5 gap-1 mt-2">
+                            <button type="button" onclick="setStep1Fio2(40)" class="py-1 rounded-lg bg-white hover:bg-slate-100 active:scale-95 text-slate-700 text-xs font-semibold border border-slate-300">40%</button>
+                            <button type="button" onclick="setStep1Fio2(50)" class="py-1 rounded-lg bg-white hover:bg-slate-100 active:scale-95 text-slate-700 text-xs font-semibold border border-slate-300">50%</button>
+                            <button type="button" onclick="setStep1Fio2(60)" class="py-1 rounded-lg bg-white hover:bg-slate-100 active:scale-95 text-slate-700 text-xs font-semibold border border-slate-300">60%</button>
+                            <button type="button" onclick="setStep1Fio2(80)" class="py-1 rounded-lg bg-white hover:bg-slate-100 active:scale-95 text-slate-700 text-xs font-semibold border border-slate-300">80%</button>
+                            <button type="button" onclick="setStep1Fio2(100)" class="py-1 rounded-lg bg-white hover:bg-slate-100 active:scale-95 text-slate-700 text-xs font-semibold border border-slate-300">100%</button>
+                        </div>
+                    </div>
+
+                    <!-- Input: RR (ครั้ง/นาที) -->
+                    <div class="bg-slate-50/80 p-3 rounded-xl border border-slate-200/80">
+                        <div class="flex items-center justify-between gap-2">
+                            <label for="rrInput" class="font-display text-sm font-bold text-slate-800">
+                                RR (ครั้ง/นาที)
+                            </label>
+                            <input type="number" id="rrInput" inputmode="numeric" value="24" min="4" max="80"
+                                class="w-28 h-11 text-right px-3 rounded-xl bg-inputBg border-2 border-amber-300 focus:border-navy focus:outline-none font-display text-xl font-bold text-navy shadow-inner">
+                        </div>
+                        <div class="grid grid-cols-5 gap-1 mt-2">
+                            <button type="button" onclick="setInputVal('rrInput', 18)" class="py-1 rounded-lg bg-white hover:bg-slate-100 active:scale-95 text-slate-700 text-xs font-semibold border border-slate-300">18</button>
+                            <button type="button" onclick="setInputVal('rrInput', 22)" class="py-1 rounded-lg bg-white hover:bg-slate-100 active:scale-95 text-slate-700 text-xs font-semibold border border-slate-300">22</button>
+                            <button type="button" onclick="setInputVal('rrInput', 26)" class="py-1 rounded-lg bg-white hover:bg-slate-100 active:scale-95 text-slate-700 text-xs font-semibold border border-slate-300">26</button>
+                            <button type="button" onclick="setInputVal('rrInput', 30)" class="py-1 rounded-lg bg-white hover:bg-slate-100 active:scale-95 text-slate-700 text-xs font-semibold border border-slate-300">30</button>
+                            <button type="button" onclick="setInputVal('rrInput', 35)" class="py-1 rounded-lg bg-white hover:bg-slate-100 active:scale-95 text-slate-700 text-xs font-semibold border border-slate-300">35</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ROX Index Output Card -->
+                <div id="roxResultCard" class="mt-3.5 p-3.5 rounded-xl border-2 bg-emerald-50/70 border-emerald-300 flex items-center justify-between gap-2 transition-colors">
+                    <div>
+                        <span class="text-xs font-semibold text-slate-600 block">ค่า ROX Index ที่คำนวณได้</span>
+                        <span class="text-[10px] text-slate-500">สูตร: (SpO₂ ÷ FiO₂) ÷ RR</span>
+                    </div>
+                    <div class="flex items-center gap-2.5">
+                        <span id="roxValueDisplay" class="font-display text-3xl font-bold text-navy">6.60</span>
+                        <span id="roxBadge" class="px-2.5 py-1 rounded-lg text-xs font-display font-bold bg-emerald-600 text-white shadow-sm">
+                            Stable (ROX ≥ 5)
+                        </span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =========================================================
+                 STEP 2: แนวทางปฏิบัติตาม Flowchart (Clinical Decision Support)
+            ========================================================== -->
+            <section id="step2Section" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 transition-all">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-full bg-navy text-white font-display text-xs font-bold flex items-center justify-center">2</span>
+                        <h2 class="font-display text-base font-bold text-navy">แนวทางปฏิบัติตาม Flowchart</h2>
+                    </div>
+                    <span class="text-[11px] text-slate-400 font-medium">แตะเลือกผลการประเมิน</span>
+                </div>
+
+                <!-- BRANCH A: Unstable (ROX < 5.00) -->
+                <div id="branchUnstable" class="hidden space-y-3">
+                    <div class="p-3 rounded-xl bg-rose-50 border border-rose-300 text-rose-900">
+                        <div class="font-display font-bold text-sm flex items-center gap-1.5 text-rose-800">
+                            <span>⚠️ Unstable (ROX &lt; 5)</span>
+                        </div>
+                        <p class="text-xs font-semibold mt-1">
+                            แนวทางปฏิบัติ: Report แพทย์ประเมินอาการ / ปรับ setting HFNC
+                        </p>
+                    </div>
+
+                    <div>
+                        <p class="text-xs font-semibold text-slate-600 mb-2">ผลการประเมินจากแพทย์หลังปรับ setting:</p>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" id="btnUnstableCanMove" onclick="selectDecision('unstable_can_move')"
+                                class="p-3 rounded-xl border-2 text-left transition active:scale-95 bg-white border-slate-300 text-slate-700">
+                                <div class="font-display font-bold text-sm">เคลื่อนย้ายได้</div>
+                                <div class="text-[11px] opacity-80 mt-0.5">ใช้ HFNC Transfer</div>
+                            </button>
+                            <button type="button" id="btnUnstableCannotMove" onclick="selectDecision('unstable_cannot_move')"
+                                class="p-3 rounded-xl border-2 text-left transition active:scale-95 bg-white border-slate-300 text-slate-700">
+                                <div class="font-display font-bold text-sm">เคลื่อนย้ายไม่ได้</div>
+                                <div class="text-[11px] opacity-80 mt-0.5">งดเคลื่อนย้าย HFNC</div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- คำแนะนำย่อยของ Branch A -->
+                    <div id="unstableActionBox" class="p-3 rounded-xl text-xs font-semibold leading-relaxed border">
+                        <!-- Inject via JS -->
+                    </div>
+                </div>
+
+                <!-- BRANCH B: Stable (ROX >= 5.00) -->
+                <div id="branchStable" class="space-y-3">
+                    <div class="p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-950">
+                        <div class="font-display font-bold text-sm flex items-center gap-1.5 text-emerald-800">
+                            <span>✅ Stable (ROX ≥ 5)</span>
+                        </div>
+                        <p class="text-xs font-semibold mt-1">
+                            แนวทางปฏิบัติ: Try mask c bag หรือ O₂ cannula ตาม FiO₂ base HFNC
+                        </p>
+                    </div>
+
+                    <div>
+                        <p class="text-xs font-semibold text-slate-600 mb-2">ผลค่า SpO₂ หลัง Try mask c bag / O₂ cannula:</p>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" id="btnStableHighSpo2" onclick="selectDecision('stable_high_spo2')"
+                                class="p-3 rounded-xl border-2 text-left transition active:scale-95 bg-white border-slate-300 text-slate-700">
+                                <div class="font-display font-bold text-sm">SpO₂ ≥ 92%</div>
+                                <div class="text-[11px] opacity-80 mt-0.5">เปลี่ยนเป็น Mask / Cannula</div>
+                            </button>
+                            <button type="button" id="btnStableLowSpo2" onclick="selectDecision('stable_low_spo2')"
+                                class="p-3 rounded-xl border-2 text-left transition active:scale-95 bg-white border-slate-300 text-slate-700">
+                                <div class="font-display font-bold text-sm">SpO₂ &lt; 92%</div>
+                                <div class="text-[11px] opacity-80 mt-0.5">เคลื่อนย้ายด้วย HFNC</div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- คำแนะนำย่อยของ Branch B -->
+                    <div id="stableActionBox" class="p-3 rounded-xl text-xs font-semibold leading-relaxed border">
+                        <!-- Inject via JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- =========================================================
+                 STEP 3: คำนวณระยะเวลาการใช้ถังออกซิเจน (Oxygen Transfer Calculator)
+            ========================================================== -->
+            <section id="step3Section" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 transition-all relative">
+                
+                <!-- Contraindicated Overlay (แสดงเมื่อเลือก "เคลื่อนย้ายไม่ได้") -->
+                <div id="step3DisabledNotice" class="hidden mb-3 p-3 rounded-xl bg-rose-100 border border-rose-300 text-rose-900 text-xs font-semibold">
+                    🚫 งดการเคลื่อนย้ายผู้ป่วยด้วย HFNC (แนะนำพิจารณา Definite airway management) — หากแพทย์ยืนยันให้ย้าย สามารถกดเปลี่ยนเลือก "เคลื่อนย้ายได้" ในขั้นตอนที่ 2
+                </div>
+
+                <div id="step3InteractiveBody" class="transition-opacity">
+                    <div class="flex items-center justify-between mb-2.5">
+                        <div class="flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-full bg-navy text-white font-display text-xs font-bold flex items-center justify-center">3</span>
+                            <h2 class="font-display text-base font-bold text-navy">คำนวณระยะเวลา Transfer</h2>
+                        </div>
+                    </div>
+
+                    <!-- Mode Indicator Badge + Manual Switch -->
+                    <div class="mb-3.5 p-2.5 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-between gap-2">
+                        <div class="text-xs font-bold text-navy" id="o2ModeBadge">
+                            โหมด: เคลื่อนย้ายด้วย HFNC (FiO₂ 60%)
+                        </div>
+                        <button type="button" id="toggleO2ModeBtn"
+                            class="text-[11px] font-semibold text-blue-700 underline shrink-0 px-1.5 py-0.5 rounded hover:bg-blue-100">
+                            สลับโหมด
+                        </button>
+                    </div>
+
+                    <div class="space-y-3">
+                        <!-- Input: Pressure (PSI) -->
+                        <div class="bg-slate-50/80 p-3 rounded-xl border border-slate-200/80">
+                            <div class="flex items-center justify-between gap-2">
+                                <div>
+                                    <label for="pressureInput" class="font-display text-sm font-bold text-slate-800 block">
+                                        Pressure (PSI)
+                                    </label>
+                                    <span class="text-[10px] text-slate-500">แรงดันบนหน้าปัดเกจ</span>
+                                </div>
+                                <input type="number" id="pressureInput" inputmode="numeric" value="1500" min="0" max="3000"
+                                    class="w-32 h-12 text-right px-3 rounded-xl bg-inputBg border-2 border-amber-300 focus:border-navy focus:outline-none font-display text-2xl font-bold text-navy shadow-inner">
+                            </div>
+                            <div class="grid grid-cols-4 gap-1.5 mt-2">
+                                <button type="button" onclick="setInputVal('pressureInput', 2200)" class="py-1.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 active:scale-95 text-emerald-900 text-[11px] font-bold border border-emerald-300">Full 2200</button>
+                                <button type="button" onclick="setInputVal('pressureInput', 1630)" class="py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 active:scale-95 text-emerald-800 text-[11px] font-semibold border border-emerald-200">3/4 1630</button>
+                                <button type="button" onclick="setInputVal('pressureInput', 1100)" class="py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 active:scale-95 text-amber-900 text-[11px] font-semibold border border-amber-300">1/2 1100</button>
+                                <button type="button" onclick="setInputVal('pressureInput', 550)" class="py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 active:scale-95 text-rose-900 text-[11px] font-semibold border border-rose-300">1/4 550</button>
+                            </div>
+                        </div>
+
+                        <!-- Input: Flow (L/min) -->
+                        <div class="bg-slate-50/80 p-3 rounded-xl border border-slate-200/80">
+                            <div class="flex items-center justify-between gap-2">
+                                <div>
+                                    <label for="flowInput" class="font-display text-sm font-bold text-slate-800 block">
+                                        Flow (L/min)
+                                    </label>
+                                    <span id="flowHelperText" class="text-[10px] text-slate-500">อัตราการไหล HFNC (LPM)</span>
+                                </div>
+                                <input type="number" id="flowInput" inputmode="numeric" value="50" min="1" max="100"
+                                    class="w-32 h-12 text-right px-3 rounded-xl bg-inputBg border-2 border-amber-300 focus:border-navy focus:outline-none font-display text-2xl font-bold text-navy shadow-inner">
+                            </div>
+                            <!-- Dynamic Flow Presets (เปลี่ยนอัตโนมัติตามโหมด HFNC vs Mask/Cannula) -->
+                            <div id="flowPresetsContainer" class="grid grid-cols-5 gap-1 mt-2">
+                                <!-- Injected via JS -->
+                            </div>
+                        </div>
+
+                        <!-- Input: FiO2 (%) ในโหมด HFNC (ซิงค์อัตโนมัติจาก Step 1 แต่แก้ได้) -->
+                        <div id="step3Fio2Row" class="bg-slate-50/80 p-3 rounded-xl border border-slate-200/80 flex items-center justify-between gap-2">
+                            <div>
+                                <label for="step3Fio2Input" class="font-display text-sm font-bold text-slate-800 block">
+                                    FiO₂ (%) <span class="text-[10px] font-normal text-blue-700 bg-blue-100 px-1.5 py-0.5 rounded ml-1">ซิงค์จาก Step 1</span>
+                                </label>
+                                <span class="text-[10px] text-slate-500">ใช้คำนวณสัดส่วน Pure O₂</span>
+                            </div>
+                            <input type="number" id="step3Fio2Input" inputmode="numeric" value="60" min="21" max="100"
+                                class="w-28 h-11 text-right px-3 rounded-xl bg-inputBg border-2 border-amber-300 focus:border-navy focus:outline-none font-display text-xl font-bold text-navy shadow-inner">
+                        </div>
+                    </div>
+
+                    <!-- Side-by-Side Comparison Cards -->
+                    <div class="grid grid-cols-2 gap-2.5 mt-4">
+                        <!-- Left Card: ระยะเวลารวมทางทฤษฎี -->
+                        <div class="bg-slate-100/90 rounded-2xl p-3.5 border border-slate-200 flex flex-col justify-between">
+                            <span class="text-[11px] font-semibold text-slate-500 leading-tight">
+                                ระยะเวลารวมทางทฤษฎี
+                            </span>
+                            <div class="mt-1.5">
+                                <div id="theoreticalMinutesDisplay" class="font-display text-2xl sm:text-3xl font-bold text-slate-700 tracking-tight">
+                                    41 นาที
+                                </div>
+                                <div id="theoreticalSubDisplay" class="text-[11px] font-medium text-slate-500 mt-0.5 min-h-[16px]"></div>
+                            </div>
+                        </div>
+
+                        <!-- Right Card: ระยะเวลาหลังหัก Reserve -->
+                        <div id="safeCard" class="bg-emerald-50 rounded-2xl p-3.5 border-2 border-emerald-500/40 flex flex-col justify-between shadow-sm transition-colors">
+                            <span class="text-[11px] font-bold text-emerald-900 leading-tight">
+                                ระยะเวลาหลังหัก Reserve
+                            </span>
+                            <div class="mt-1.5">
+                                <div id="safeMinutesDisplay" class="font-display text-3xl sm:text-4xl font-bold text-resultGreen tracking-tight">
+                                    36 นาที
+                                </div>
+                                <div id="safeSubDisplay" class="text-[11px] font-semibold text-emerald-700 mt-0.5 min-h-[16px]"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Dynamic Safety Banner -->
+                    <div id="safetyBanner" class="mt-3 p-3 rounded-xl border text-xs font-semibold leading-relaxed transition-colors bg-emerald-50 border-emerald-300 text-emerald-900">
+                        ✅ พร้อมเคลื่อนย้าย (หัก Reserve 200 PSI | ถังขนาด 1.5 m³)
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- =========================================================
+         SETTINGS MODAL / SLIDE-UP DRAWER
+    ========================================================== -->
+    <div id="settingsModal" class="fixed inset-0 z-50 hidden">
+        <!-- Backdrop -->
+        <div id="settingsBackdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"></div>
+
+        <!-- Drawer Sheet -->
+        <div class="fixed inset-x-0 bottom-0 sm:inset-0 sm:flex sm:items-center sm:justify-center pointer-events-none">
+            <div class="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl p-5 pointer-events-auto animate-slide-up border border-slate-200 max-h-[90vh] overflow-y-auto">
+                
+                <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+                    <div>
+                        <h3 class="font-display text-lg font-bold text-navy">ตั้งค่าระบบ (Settings)</h3>
+                        <p class="text-xs text-slate-500">บันทึกค่าอัตโนมัติลงในมือถือเครื่องนี้</p>
+                    </div>
+                    <button id="closeSettingsBtn" type="button"
+                        class="p-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- 1. ขนาดถังออกซิเจน (Cylinder Size) -->
+                <div class="mt-4">
+                    <label class="block font-display text-sm font-bold text-slate-800 mb-2">
+                        1. ขนาดถังออกซิเจน (ที่แรงดันเต็ม 2,200 PSI)
+                    </label>
+                    <div class="grid grid-cols-2 gap-2" id="tankPresetGrid">
+                        <button type="button" data-m3="0.5" class="tank-preset-btn p-2.5 rounded-xl border text-left transition">
+                            <div class="font-display font-bold text-sm">0.5 m³ (ถังเล็ก)</div>
+                            <div class="text-[11px] opacity-80">500 ลิตร (Factor 0.227)</div>
+                        </button>
+                        <button type="button" data-m3="1.5" class="tank-preset-btn p-2.5 rounded-xl border text-left transition">
+                            <div class="font-display font-bold text-sm">1.5 m³ (มาตรฐาน)</div>
+                            <div class="text-[11px] opacity-80">1,500 ลิตร (Factor 0.682)</div>
+                        </button>
+                        <button type="button" data-m3="2.0" class="tank-preset-btn p-2.5 rounded-xl border text-left transition">
+                            <div class="font-display font-bold text-sm">2.0 m³ (ถังกลาง)</div>
+                            <div class="text-[11px] opacity-80">2,000 ลิตร (Factor 0.909)</div>
+                        </button>
+                        <button type="button" data-m3="6.0" class="tank-preset-btn p-2.5 rounded-xl border text-left transition">
+                            <div class="font-display font-bold text-sm">6.0 m³ (ถังใหญ่)</div>
+                            <div class="text-[11px] opacity-80">6,000 ลิตร (Factor 2.727)</div>
+                        </button>
+                    </div>
+
+                    <!-- Custom Tank Size Input -->
+                    <div class="mt-2.5 flex items-center justify-between bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                        <span class="text-xs font-semibold text-slate-700">หรือระบุขนาดถังเอง (m³):</span>
+                        <input type="number" id="customTankM3Input" inputmode="decimal" step="0.1" min="0.1" max="20" value="1.5"
+                            class="w-24 h-9 text-right px-2.5 rounded-lg bg-white border border-slate-300 font-display font-bold text-sm text-navy focus:border-navy focus:outline-none">
+                    </div>
+
+                    <p id="settingsFactorPreview" class="text-xs text-slate-600 mt-1.5">
+                        Tank Factor ปัจจุบัน: <strong class="text-navy">0.6818 L/PSI</strong>
+                    </p>
+                </div>
+
+                <!-- 2. Reserve Pressure (PSI) -->
+                <div class="mt-5">
+                    <label class="block font-display text-sm font-bold text-slate-800 mb-2">
+                        2. แรงดันสำรองปลอดภัย (Reserve Pressure)
+                    </label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button type="button" data-res="200" class="res-preset-btn py-2.5 rounded-xl border font-display text-sm font-bold transition">
+                            200 PSI
+                        </button>
+                        <button type="button" data-res="500" class="res-preset-btn py-2.5 rounded-xl border font-display text-sm font-bold transition">
+                            500 PSI
+                        </button>
+                        <div class="relative">
+                            <input type="number" id="customReserveInput" inputmode="numeric" min="0" max="1500" value="200"
+                                class="w-full h-full py-2 px-2 text-center rounded-xl border border-slate-300 font-display text-sm font-bold text-navy focus:border-navy focus:outline-none"
+                                placeholder="ระบุ PSI">
+                        </div>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-1.5">
+                        * ระบบจะนำค่าแรงดันปัจจุบันลบด้วย Reserve Pressure ก่อนคำนวณเวลาใช้งานจริง
+                    </p>
+                </div>
+
+                <!-- Done Button -->
+                <button id="saveAndCloseSettingsBtn" type="button"
+                    class="mt-6 w-full py-3 rounded-xl bg-navy hover:bg-navy-light active:scale-98 text-white font-display font-bold text-base shadow-md transition">
+                    บันทึกและปิดหน้าต่าง
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         JAVASCRIPT APPLICATION LOGIC
+    ========================================================== -->
+    <script>
+        // 1. CONSTANTS & STATE
+        const FULL_TANK_PSI = 2200; // มาตรฐานแรงดันเต็มถัง 150 bar ≈ 2,200 PSI
+        const STORAGE_KEY = 'mccu1_hfnc_transfer_v2';
+
+        let settings = {
+            cylinderVolumeM3: 1.5, // ค่าเริ่มต้น 1.5 m³
+            reservePressure: 200   // ค่าเริ่มต้น 200 PSI
+        };
+
+        // Clinical Workflow State
+        let workflowState = {
+            roxIndex: 6.60,
+            isStable: true,
+            // ตัวเลือกการตัดสินใจใน Step 2:
+            // 'unstable_can_move' | 'unstable_cannot_move' | 'stable_high_spo2' | 'stable_low_spo2'
+            decision: 'stable_low_spo2',
+            // โหมดคำนวณใน Step 3: 'hfnc' | 'mask'
+            o2Mode: 'hfnc',
+            hfncAllowed: true
+        };
+
+        // 2. LOAD & SAVE SETTINGS (localStorage)
+        function loadSettings() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed.cylinderVolumeM3 > 0) settings.cylinderVolumeM3 = Number(parsed.cylinderVolumeM3);
+                    if (parsed.reservePressure >= 0) settings.reservePressure = Number(parsed.reservePressure);
+                }
+            } catch (err) {
+                console.warn('localStorage unavailable:', err);
+            }
+        }
+
+        function saveSettings() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+            } catch (err) {
+                console.warn('localStorage save failed:', err);
+            }
+        }
+
+        // 3. DOM REFERENCES
+        const spo2Input = document.getElementById('spo2Input');
+        const step1Fio2Input = document.getElementById('step1Fio2Input');
+        const rrInput = document.getElementById('rrInput');
+        const roxResultCard = document.getElementById('roxResultCard');
+        const roxValueDisplay = document.getElementById('roxValueDisplay');
+        const roxBadge = document.getElementById('roxBadge');
+
+        const branchUnstable = document.getElementById('branchUnstable');
+        const branchStable = document.getElementById('branchStable');
+        const unstableActionBox = document.getElementById('unstableActionBox');
+        const stableActionBox = document.getElementById('stableActionBox');
+
+        const step3DisabledNotice = document.getElementById('step3DisabledNotice');
+        const step3InteractiveBody = document.getElementById('step3InteractiveBody');
+        const o2ModeBadge = document.getElementById('o2ModeBadge');
+        const toggleO2ModeBtn = document.getElementById('toggleO2ModeBtn');
+
+        const pressureInput = document.getElementById('pressureInput');
+        const flowInput = document.getElementById('flowInput');
+        const flowHelperText = document.getElementById('flowHelperText');
+        const flowPresetsContainer = document.getElementById('flowPresetsContainer');
+        const step3Fio2Row = document.getElementById('step3Fio2Row');
+        const step3Fio2Input = document.getElementById('step3Fio2Input');
+
+        const theoreticalMinutesDisplay = document.getElementById('theoreticalMinutesDisplay');
+        const theoreticalSubDisplay = document.getElementById('theoreticalSubDisplay');
+        const safeCard = document.getElementById('safeCard');
+        const safeMinutesDisplay = document.getElementById('safeMinutesDisplay');
+        const safeSubDisplay = document.getElementById('safeSubDisplay');
+        const safetyBanner = document.getElementById('safetyBanner');
+
+        // 4. INPUT HELPERS
+        function setInputVal(elementId, value) {
+            const el = document.getElementById(elementId);
+            if (!el) return;
+            el.value = value;
+            el.dispatchEvent(new Event('input'));
+        }
+
+        function setStep1Fio2(value) {
+            step1Fio2Input.value = value;
+            step3Fio2Input.value = value;
+            updateAll();
+        }
+
+        function formatHoursText(mins) {
+            if (mins < 60) return '';
+            const h = Math.floor(mins / 60);
+            const m = mins % 60;
+            return m > 0 ? `(${h} ชม. ${m} นาที)` : `(${h} ชั่วโมงเต็ม)`;
+        }
+
+        // 5. STEP 1: ROX INDEX CALCULATION
+        function evaluateStep1() {
+            const spo2 = parseFloat(spo2Input.value);
+            const fio2Pct = parseFloat(step1Fio2Input.value);
+            const rr = parseFloat(rrInput.value);
+
+            if (isNaN(spo2) || isNaN(fio2Pct) || isNaN(rr) || fio2Pct <= 0 || rr <= 0) {
+                roxValueDisplay.textContent = '--';
+                roxBadge.textContent = 'กรอกข้อมูลไม่ครบ';
+                roxBadge.className = 'px-2.5 py-1 rounded-lg text-xs font-display font-bold bg-slate-500 text-white';
+                return;
+            }
+
+            // ROX = (SpO2 / (FiO2 / 100)) / RR
+            const fio2Fraction = fio2Pct / 100;
+            const rox = (spo2 / fio2Fraction) / rr;
+            workflowState.roxIndex = rox;
+
+            const prevStable = workflowState.isStable;
+            const currentStable = rox >= 5.0;
+            workflowState.isStable = currentStable;
+
+            roxValueDisplay.textContent = rox.toFixed(2);
+
+            if (!currentStable) {
+                // Unstable (< 5.00)
+                roxResultCard.className = 'mt-3.5 p-3.5 rounded-xl border-2 bg-rose-50 border-rose-400 flex items-center justify-between gap-2 transition-colors';
+                roxBadge.textContent = 'Unstable (ROX < 5)';
+                roxBadge.className = 'px-2.5 py-1 rounded-lg text-xs font-display font-bold bg-rose-600 text-white shadow-sm';
+
+                // ถ้าเพิ่งเปลี่ยนสถานะจาก Stable -> Unstable ให้ตั้งค่าเริ่มต้นเป็น 'unstable_can_move'
+                if (prevStable !== currentStable || !workflowState.decision.startsWith('unstable')) {
+                    selectDecision('unstable_can_move', false);
+                }
+            } else {
+                // Stable (>= 5.00)
+                roxResultCard.className = 'mt-3.5 p-3.5 rounded-xl border-2 bg-emerald-50/80 border-emerald-400 flex items-center justify-between gap-2 transition-colors';
+                roxBadge.textContent = 'Stable (ROX ≥ 5)';
+                roxBadge.className = 'px-2.5 py-1 rounded-lg text-xs font-display font-bold bg-emerald-600 text-white shadow-sm';
+
+                // ถ้าเพิ่งเปลี่ยนสถานะจาก Unstable -> Stable ให้ตั้งค่าเริ่มต้นเป็น 'stable_low_spo2'
+                if (prevStable !== currentStable || !workflowState.decision.startsWith('stable')) {
+                    selectDecision('stable_low_spo2', false);
+                }
+            }
+
+            renderStep2Branches();
+        }
+
+        // 6. STEP 2: CLINICAL DECISION SUPPORT
+        function renderStep2Branches() {
+            if (workflowState.isStable) {
+                branchStable.classList.remove('hidden');
+                branchUnstable.classList.add('hidden');
+            } else {
+                branchUnstable.classList.remove('hidden');
+                branchStable.classList.add('hidden');
+            }
+            updateDecisionButtonsUI();
+        }
+
+        function selectDecision(decisionKey, triggerCalc = true) {
+            workflowState.decision = decisionKey;
+
+            if (decisionKey === 'unstable_can_move') {
+                workflowState.hfncAllowed = true;
+                setO2Mode('hfnc', false);
+            } else if (decisionKey === 'unstable_cannot_move') {
+                workflowState.hfncAllowed = false;
+            } else if (decisionKey === 'stable_high_spo2') {
+                workflowState.hfncAllowed = true;
+                setO2Mode('mask', false);
+            } else if (decisionKey === 'stable_low_spo2') {
+                workflowState.hfncAllowed = true;
+                setO2Mode('hfnc', false);
+            }
+
+            updateDecisionButtonsUI();
+            if (triggerCalc) calculateOxygen();
+        }
+
+        function updateDecisionButtonsUI() {
+            const activeBtnClass = 'p-3 rounded-xl border-2 text-left transition active:scale-95 bg-navy text-white border-navy shadow-sm';
+            const dangerBtnClass = 'p-3 rounded-xl border-2 text-left transition active:scale-95 bg-rose-700 text-white border-rose-800 shadow-sm';
+            const inactiveBtnClass = 'p-3 rounded-xl border-2 text-left transition active:scale-95 bg-white border-slate-300 text-slate-700 hover:bg-slate-50';
+
+            // Reset all 4 buttons
+            document.getElementById('btnUnstableCanMove').className = inactiveBtnClass;
+            document.getElementById('btnUnstableCannotMove').className = inactiveBtnClass;
+            document.getElementById('btnStableHighSpo2').className = inactiveBtnClass;
+            document.getElementById('btnStableLowSpo2').className = inactiveBtnClass;
+
+            if (workflowState.decision === 'unstable_can_move') {
+                document.getElementById('btnUnstableCanMove').className = activeBtnClass;
+                unstableActionBox.className = 'p-3 rounded-xl text-xs font-semibold leading-relaxed border bg-blue-50 border-blue-300 text-navy';
+                unstableActionBox.innerHTML = '📋 <strong>คำแนะนำ:</strong> เตรียมผู้ป่วยตาม Flowchart การเคลื่อนย้ายผู้ป่วยด้วย HFNC (เปิดใช้งานการคำนวณด้านล่างแล้ว)';
+            } else if (workflowState.decision === 'unstable_cannot_move') {
+                document.getElementById('btnUnstableCannotMove').className = dangerBtnClass;
+                unstableActionBox.className = 'p-3 rounded-xl text-xs font-bold leading-relaxed border-2 bg-rose-100 border-rose-500 text-rose-900';
+                unstableActionBox.innerHTML = '🚨 <strong>พิจารณา Definite airway management</strong> (งดเคลื่อนย้ายผู้ป่วยด้วย HFNC)';
+            } else if (workflowState.decision === 'stable_high_spo2') {
+                document.getElementById('btnStableHighSpo2').className = activeBtnClass;
+                stableActionBox.className = 'p-3 rounded-xl text-xs font-semibold leading-relaxed border bg-emerald-50 border-emerald-300 text-emerald-950';
+                stableActionBox.innerHTML = '📋 <strong>คำแนะนำ:</strong> ขอคำสั่งการรักษา Transfer with mask c bag หรือ O₂ cannula (ระบบสลับโหมดคำนวณเป็น 100% O₂ Flow ให้แล้ว)';
+            } else if (workflowState.decision === 'stable_low_spo2') {
+                document.getElementById('btnStableLowSpo2').className = activeBtnClass;
+                stableActionBox.className = 'p-3 rounded-xl text-xs font-semibold leading-relaxed border bg-blue-50 border-blue-300 text-navy';
+                stableActionBox.innerHTML = '📋 <strong>คำแนะนำ:</strong> เคลื่อนย้ายด้วย HFNC + เตรียมผู้ป่วยตาม Flowchart (ดึงค่า FiO₂ จาก Step 1 มาคำนวณด้านล่างแล้ว)';
+            }
+
+            // จัดการการเปิด/ปิด Step 3 เมื่อเคลื่อนย้ายไม่ได้
+            if (!workflowState.hfncAllowed) {
+                step3DisabledNotice.classList.remove('hidden');
+                step3InteractiveBody.classList.add('opacity-40', 'pointer-events-none');
+            } else {
+                step3DisabledNotice.classList.add('hidden');
+                step3InteractiveBody.classList.remove('opacity-40', 'pointer-events-none');
+            }
+        }
+
+        // 7. STEP 3: O2 MODE & CALCULATION
+        function setO2Mode(mode, triggerCalc = true) {
+            workflowState.o2Mode = mode;
+
+            if (mode === 'hfnc') {
+                step3Fio2Row.classList.remove('hidden');
+                flowHelperText.textContent = 'อัตราการไหล HFNC (30–80 LPM)';
+                // ปรับ Flow default หากค่าปัจจุบันอยู่ในช่วง Mask (< 20)
+                if (parseFloat(flowInput.value) < 20) {
+                    flowInput.value = 50;
+                }
+                renderFlowPresets([30, 40, 50, 60, 70]);
+            } else {
+                step3Fio2Row.classList.add('hidden');
+                flowHelperText.textContent = 'อัตราการไหล Mask c bag / O₂ cannula (LPM)';
+                // ปรับ Flow default หากค่าปัจจุบันสูงแบบ HFNC (> 20)
+                if (parseFloat(flowInput.value) > 20) {
+                    flowInput.value = 10;
+                }
+                renderFlowPresets([6, 8, 10, 12, 15]);
+            }
+
+            if (triggerCalc) calculateOxygen();
+        }
+
+        function renderFlowPresets(values) {
+            flowPresetsContainer.innerHTML = values.map(v => `
+                <button type="button" onclick="setInputVal('flowInput', ${v})"
+                    class="py-1.5 rounded-lg bg-white hover:bg-slate-100 active:scale-95 text-slate-700 text-xs font-bold border border-slate-300 transition">
+                    ${v}
+                </button>
+            `).join('');
+        }
+
+        function calculateOxygen() {
+            const pressure = parseFloat(pressureInput.value);
+            const flow = parseFloat(flowInput.value);
+            const fio2 = parseFloat(step3Fio2Input.value);
+
+            // อัปเดตป้ายบอกโหมดด้านบน Step 3
+            if (workflowState.o2Mode === 'hfnc') {
+                const displayFio2 = isNaN(fio2) ? '--' : fio2;
+                o2ModeBadge.textContent = `โหมด: เคลื่อนย้ายด้วย HFNC (ใช้ FiO₂ จาก Step 1: ${displayFio2}%)`;
+            } else {
+                o2ModeBadge.textContent = `โหมด: Mask c bag / O₂ cannula (100% O₂ Flow)`;
+            }
+
+            const tankFactor = (settings.cylinderVolumeM3 * 1000) / FULL_TANK_PSI;
+
+            if (isNaN(pressure) || isNaN(flow) || flow <= 0 || (workflowState.o2Mode === 'hfnc' && isNaN(fio2))) {
+                theoreticalMinutesDisplay.textContent = '-- นาที';
+                safeMinutesDisplay.textContent = '-- นาที';
+                theoreticalSubDisplay.textContent = '';
+                safeSubDisplay.textContent = '';
+                return;
+            }
+
+            // คำนวณอัตราการใช้ Pure O2 จริง (L/min)
+            let o2Flow = 0;
+            if (workflowState.o2Mode === 'hfnc') {
+                if (fio2 <= 21) {
+                    theoreticalMinutesDisplay.textContent = 'ไม่จำกัด';
+                    safeMinutesDisplay.textContent = 'ไม่จำกัด';
+                    theoreticalSubDisplay.textContent = '(Room Air 21%)';
+                    safeSubDisplay.textContent = '(ไม่ใช้ O₂ ในถัง)';
+                    safetyBanner.className = 'mt-3 p-3 rounded-xl border text-xs font-semibold bg-blue-50 border-blue-300 text-blue-900';
+                    safetyBanner.textContent = 'ℹ️ ตั้งค่า FiO₂ 21% เครื่องใช้อากาศภายนอกทั้งหมด ไม่ใช้ออกซิเจนจากถัง';
+                    return;
+                }
+                const clampedFio2 = Math.min(100, fio2);
+                o2Flow = flow * ((clampedFio2 - 21) / 79);
+            } else {
+                // Mask c bag / O2 cannula ใช้ 100% O2 โดยตรง
+                o2Flow = flow;
+            }
+
+            // คำนวณเวลา
+            const theoreticalMinutes = Math.floor((Math.max(0, pressure) * tankFactor) / o2Flow);
+            const usablePsi = Math.max(0, pressure - settings.reservePressure);
+            const safeMinutes = Math.floor((usablePsi * tankFactor) / o2Flow);
+
+            theoreticalMinutesDisplay.textContent = `${theoreticalMinutes.toLocaleString()} นาที`;
+            theoreticalSubDisplay.textContent = formatHoursText(theoreticalMinutes);
+
+            safeMinutesDisplay.textContent = `${safeMinutes.toLocaleString()} นาที`;
+            safeSubDisplay.textContent = formatHoursText(safeMinutes);
+
+            // อัปเดตสีการ์ดและแถบแจ้งเตือนความปลอดภัย
+            if (pressure <= settings.reservePressure || safeMinutes <= 0) {
+                safeCard.className = 'bg-rose-50 rounded-2xl p-3.5 border-2 border-rose-500 flex flex-col justify-between shadow-sm transition-colors';
+                safeMinutesDisplay.className = 'font-display text-3xl sm:text-4xl font-bold text-rose-700 tracking-tight';
+                safeSubDisplay.className = 'text-[11px] font-semibold text-rose-600 mt-0.5 min-h-[16px]';
+
+                safetyBanner.className = 'mt-3 p-3 rounded-xl border-2 text-xs font-bold leading-relaxed transition-colors bg-rose-50 border-rose-400 text-rose-900';
+                safetyBanner.textContent = `⚠️ แรงดันต่ำกว่าค่า Reserve (${settings.reservePressure} PSI) กรุณาเปลี่ยนถังออกซิเจนทันที`;
+            } else if (safeMinutes < 15) {
+                safeCard.className = 'bg-amber-50 rounded-2xl p-3.5 border-2 border-amber-500 flex flex-col justify-between shadow-sm transition-colors';
+                safeMinutesDisplay.className = 'font-display text-3xl sm:text-4xl font-bold text-amber-700 tracking-tight';
+                safeSubDisplay.className = 'text-[11px] font-semibold text-amber-700 mt-0.5 min-h-[16px]';
+
+                safetyBanner.className = 'mt-3 p-3 rounded-xl border-2 text-xs font-bold leading-relaxed transition-colors bg-amber-50 border-amber-400 text-amber-950';
+                safetyBanner.textContent = `⚠️ เวลาใช้งานหลังหัก Reserve เหลือน้อยกว่า 15 นาที โปรดเตรียมถังสำรอง (Pure O₂: ${o2Flow.toFixed(1)} L/min)`;
+            } else {
+                safeCard.className = 'bg-emerald-50 rounded-2xl p-3.5 border-2 border-emerald-500/40 flex flex-col justify-between shadow-sm transition-colors';
+                safeMinutesDisplay.className = 'font-display text-3xl sm:text-4xl font-bold text-resultGreen tracking-tight';
+                safeSubDisplay.className = 'text-[11px] font-semibold text-emerald-700 mt-0.5 min-h-[16px]';
+
+                safetyBanner.className = 'mt-3 p-3 rounded-xl border text-xs font-semibold leading-relaxed transition-colors bg-emerald-50 border-emerald-300 text-emerald-900';
+                safetyBanner.textContent = `✅ พร้อมเคลื่อนย้าย (หัก Reserve ${settings.reservePressure} PSI | ถังขนาด ${settings.cylinderVolumeM3} m³ • Pure O₂: ${o2Flow.toFixed(1)} L/min)`;
+            }
+        }
+
+        function updateAll() {
+            evaluateStep1();
+            calculateOxygen();
+        }
+
+        // 8. SETTINGS MODAL UI SYNC
+        function syncSettingsUI() {
+            const factor = (settings.cylinderVolumeM3 * 1000) / FULL_TANK_PSI;
+            document.getElementById('topConfigSummary').textContent = `ถังขนาด ${settings.cylinderVolumeM3} m³ (Factor ${factor.toFixed(3)})`;
+            document.getElementById('topReserveSummary').textContent = `Reserve: ${settings.reservePressure} PSI`;
+            document.getElementById('settingsFactorPreview').innerHTML = `Tank Factor ปัจจุบัน: <strong class="text-navy">${factor.toFixed(4)} L/PSI</strong>`;
+
+            document.getElementById('customTankM3Input').value = settings.cylinderVolumeM3;
+            document.getElementById('customReserveInput').value = settings.reservePressure;
+
+            // Highlight tank presets
+            document.querySelectorAll('.tank-preset-btn').forEach(btn => {
+                const m3 = parseFloat(btn.dataset.m3);
+                if (Math.abs(m3 - settings.cylinderVolumeM3) < 0.001) {
+                    btn.className = 'tank-preset-btn p-2.5 rounded-xl border-2 text-left transition bg-navy text-white border-navy shadow-sm';
+                } else {
+                    btn.className = 'tank-preset-btn p-2.5 rounded-xl border text-left transition bg-white border-slate-300 text-slate-700 hover:bg-slate-50';
+                }
+            });
+
+            // Highlight reserve presets
+            document.querySelectorAll('.res-preset-btn').forEach(btn => {
+                const res = parseFloat(btn.dataset.res);
+                if (res === settings.reservePressure) {
+                    btn.className = 'res-preset-btn py-2.5 rounded-xl border-2 font-display text-sm font-bold transition bg-navy text-white border-navy';
+                } else {
+                    btn.className = 'res-preset-btn py-2.5 rounded-xl border font-display text-sm font-bold transition bg-white border-slate-300 text-slate-700 hover:bg-slate-50';
+                }
+            });
+        }
+
+        // 9. EVENT LISTENERS
+        // Step 1 Inputs
+        spo2Input.addEventListener('input', updateAll);
+        rrInput.addEventListener('input', updateAll);
+        step1Fio2Input.addEventListener('input', () => {
+            step3Fio2Input.value = step1Fio2Input.value;
+            updateAll();
+        });
+
+        // Step 3 Inputs
+        step3Fio2Input.addEventListener('input', () => {
+            step1Fio2Input.value = step3Fio2Input.value;
+            updateAll();
+        });
+        pressureInput.addEventListener('input', calculateOxygen);
+        flowInput.addEventListener('input', calculateOxygen);
+
+        // Select all text on focus for fast mobile typing
+        document.querySelectorAll('input[type="number"]').forEach(inp => {
+            inp.addEventListener('focus', function () {
+                this.select();
+            });
+        });
+
+        // Manual O2 Mode Toggle
+        toggleO2ModeBtn.addEventListener('click', () => {
+            const nextMode = workflowState.o2Mode === 'hfnc' ? 'mask' : 'hfnc';
+            setO2Mode(nextMode, true);
+        });
+
+        // Reset Button (สำหรับเริ่มเคสใหม่)
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            spo2Input.value = 95;
+            step1Fio2Input.value = 60;
+            step3Fio2Input.value = 60;
+            rrInput.value = 24;
+            pressureInput.value = 1500;
+            flowInput.value = 50;
+            workflowState.isStable = true;
+            selectDecision('stable_low_spo2', false);
+            updateAll();
+        });
+
+        // Settings Modal Open / Close
+        const settingsModal = document.getElementById('settingsModal');
+        document.getElementById('openSettingsBtn').addEventListener('click', () => {
+            syncSettingsUI();
+            settingsModal.classList.remove('hidden');
+        });
+        function closeSettings() {
+            settingsModal.classList.add('hidden');
+        }
+        document.getElementById('closeSettingsBtn').addEventListener('click', closeSettings);
+        document.getElementById('settingsBackdrop').addEventListener('click', closeSettings);
+        document.getElementById('saveAndCloseSettingsBtn').addEventListener('click', closeSettings);
+
+        // Settings Presets & Custom Inputs
+        document.querySelectorAll('.tank-preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                settings.cylinderVolumeM3 = parseFloat(btn.dataset.m3);
+                saveSettings();
+                syncSettingsUI();
+                calculateOxygen();
+            });
+        });
+
+        document.getElementById('customTankM3Input').addEventListener('input', (e) => {
+            const val = parseFloat(e.target.value);
+            if (!isNaN(val) && val > 0) {
+                settings.cylinderVolumeM3 = val;
+                saveSettings();
+                syncSettingsUI();
+                calculateOxygen();
+            }
+        });
+
+        document.querySelectorAll('.res-preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                settings.reservePressure = parseFloat(btn.dataset.res);
+                saveSettings();
+                syncSettingsUI();
+                calculateOxygen();
+            });
+        });
+
+        document.getElementById('customReserveInput').addEventListener('input', (e) => {
+            const val = parseFloat(e.target.value);
+            if (!isNaN(val) && val >= 0) {
+                settings.reservePressure = val;
+                saveSettings();
+                syncSettingsUI();
+                calculateOxygen();
+            }
+        });
+
+        // 10. INITIALIZE ON LOAD
+        window.addEventListener('DOMContentLoaded', () => {
+            loadSettings();
+            syncSettingsUI();
+            setO2Mode('hfnc', false);
+            updateAll();
+        });
+    </script>
+</body>
+</html>
